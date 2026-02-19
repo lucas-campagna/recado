@@ -8,7 +8,7 @@ const {
   // DeleteObjectCommand,
 } = require("@aws-sdk/client-s3");
 
-const timeout = process.env.TIMEOUT_MS;
+const timeout = eval(process.env.TIMEOUT_MS);
 
 const defaultArgs = {
   puppeteer: {

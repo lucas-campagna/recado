@@ -1,0 +1,136 @@
+const { Client } = require('whatsapp-web.js');
+const { RemoteAuth } = require('whatsapp-web.js');
+const { AwsS3Store } = require('wwebjs-aws-s3');
+const { S3Client } = require('@aws-sdk/client-s3');
+const EventEmitter = require('events');
+const S3Storage = require('./storage/s3-storage');
+
+class DeviceManager extends EventEmitter {
+  constructor(config) {
+    super();
+    if (config.storage) {
+      this.storage = config.storage;
+    } else {
+      const S3Storage = require('./storage/s3-storage');
+      this.storage = new S3Storage(config);
+    }
+    this.clients = new Map();
+    this.config = config;
+  }
+
+  async pair(clientId) {
+    const s3 = new S3Client({
+      region: this.config.region,
+      credentials: this.config.credentials,
+    });
+
+    const store = new AwsS3Store({
+      bucketName: this.config.bucketName,
+      remoteDataPath: `sessions/${clientId}`,
+      s3Client: s3,
+    });
+
+    const client = new Client({
+      authStrategy: new RemoteAuth({
+        clientId,
+        dataPath: `./sessions/${clientId}`,
+        store,
+        backupSyncIntervalMs: 300000,
+      }),
+      puppeteer: {
+        args: ['--no-sandbox', '--disable-setuid-sandbox'],
+      },
+    });
+
+    this.clients.set(clientId, client);
+
+    client.on('qr', (qr) => {
+      this.emit('qr', { clientId, qr });
+    });
+
+    client.on('ready', () => {
+      this.emit('deviceConnected', { clientId });
+    });
+
+    client.on('disconnected', () => {
+      this.emit('deviceDisconnected', { clientId });
+    });
+
+    client.on('authenticated', () => {
+      this.emit('authenticated', { clientId });
+    });
+
+    client.on('auth_failure', (error) => {
+      this.emit('authFailure', { clientId, error });
+    });
+
+    await client.initialize();
+
+    let pairingCode = null;
+    try {
+      const result = await client.requestPairingCode();
+      pairingCode = result.code;
+    } catch (error) {
+      console.log('Pairing code not available, using QR instead');
+    }
+
+    const expiresAt = new Date(Date.now() + 60 * 1000);
+
+    this.emit('pairingCode', { clientId, pairingCode, expiresAt });
+
+    return {
+      clientId,
+      pairingCode,
+      expiresAt,
+    };
+  }
+
+  async getStatus(clientId) {
+    const sessionExists = await this.storage.exists(`sessions/${clientId}/session.json`);
+    
+    if (!sessionExists) {
+      return {
+        clientId,
+        state: 'disconnected',
+      };
+    }
+
+    const client = this.clients.get(clientId);
+    
+    if (!client) {
+      return {
+        clientId,
+        state: 'disconnected',
+      };
+    }
+
+    if (client.info && client.info.wid) {
+      return {
+        clientId,
+        state: 'connected',
+        phone: client.info.wid.user,
+      };
+    }
+
+    return {
+      clientId,
+      state: 'connecting',
+    };
+  }
+
+  async disconnect(clientId) {
+    const client = this.clients.get(clientId);
+    if (client) {
+      await client.logout();
+      this.clients.delete(clientId);
+    }
+    await this.storage.delete(`sessions/${clientId}/session.json`);
+    this.emit('deviceDisconnected', { clientId });
+  }
+
+  getClient(clientId) {
+    return this.clients.get(clientId);
+  }
+}
+
+module.exports = DeviceManager;
