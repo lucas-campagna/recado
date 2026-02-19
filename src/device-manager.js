@@ -1,9 +1,28 @@
-const { Client } = require('whatsapp-web.js');
+const { Client, LocalAuth } = require('whatsapp-web.js');
 const { RemoteAuth } = require('whatsapp-web.js');
 const { AwsS3Store } = require('wwebjs-aws-s3');
 const { S3Client } = require('@aws-sdk/client-s3');
 const EventEmitter = require('events');
 const S3Storage = require('./storage/s3-storage');
+
+function getAuthStrategy(clientId) {
+  const localAuthPath = process.env.WS_LOCAL_AUTH;
+
+  if (localAuthPath) {
+    const fs = require('fs');
+    try {
+      const stat = fs.statSync(localAuthPath);
+      if (stat.isDirectory()) {
+        return new LocalAuth({ clientId, dataPath: localAuthPath });
+      }
+    } catch {
+      // Not a valid directory path, use LocalAuth without dataPath
+    }
+    return new LocalAuth({ clientId });
+  }
+
+  return null;
+}
 
 class DeviceManager extends EventEmitter {
   constructor(config) {
@@ -19,28 +38,40 @@ class DeviceManager extends EventEmitter {
   }
 
   async pair(clientId) {
-    const s3 = new S3Client({
-      region: this.config.region,
-      credentials: this.config.credentials,
-    });
+    const authStrategy = getAuthStrategy(clientId);
 
-    const store = new AwsS3Store({
-      bucketName: this.config.bucketName,
-      remoteDataPath: `sessions/${clientId}`,
-      s3Client: s3,
-    });
+    let store;
+    if (!authStrategy) {
+      const s3 = new S3Client({
+        region: this.config.region,
+        credentials: this.config.credentials,
+      });
 
-    const client = new Client({
-      authStrategy: new RemoteAuth({
+      store = new AwsS3Store({
+        bucketName: this.config.bucketName,
+        remoteDataPath: `sessions/${clientId}`,
+        s3Client: s3,
+      });
+    }
+
+    const clientOptions = {
+      puppeteer: {
+        args: ['--no-sandbox', '--disable-setuid-sandbox'],
+      },
+    };
+
+    if (authStrategy) {
+      clientOptions.authStrategy = authStrategy;
+    } else {
+      clientOptions.authStrategy = new RemoteAuth({
         clientId,
         dataPath: `./sessions/${clientId}`,
         store,
         backupSyncIntervalMs: 300000,
-      }),
-      puppeteer: {
-        args: ['--no-sandbox', '--disable-setuid-sandbox'],
-      },
-    });
+      });
+    }
+
+    const client = new Client(clientOptions);
 
     this.clients.set(clientId, client);
 
