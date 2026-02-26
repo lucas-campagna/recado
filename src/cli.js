@@ -122,8 +122,9 @@ if (serverMode) {
         logSuccess(`Device ${clientId} authenticated`);
       });
 
-      manager.on('deviceConnected', () => {
+      manager.on('deviceConnected', async () => {
         logSuccess(`Device ${clientId} connected`);
+        await manager.disconnect(clientId);
         process.exit(0);
       });
 
@@ -134,7 +135,9 @@ if (serverMode) {
 
       try {
         const result = await manager.pair(clientId);
-        console.log(color('bright', '\nConnecting device...'));
+        console.log(color('bright', '\nDevice is pairing in background...'));
+        console.log(color('dim', 'Session will be saved automatically after authentication.'));
+        process.exit(0);
       } catch (error) {
         logError(error.message);
         process.exit(1);

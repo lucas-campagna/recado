@@ -109,9 +109,9 @@ class DeviceManager extends EventEmitter {
       this.emit('message', { clientId, message: msg });
     });
 
-    const initPromise = client.initialize().catch((error) => {
+    client.initialize().catch((error) => {
       if (!error.message.includes('Execution context was destroyed')) {
-        throw error;
+        console.error('Initialization error:', error.message);
       }
     });
 
@@ -126,8 +126,6 @@ class DeviceManager extends EventEmitter {
     const expiresAt = new Date(Date.now() + 60 * 1000);
 
     this.emit('pairingCode', { clientId, pairingCode, expiresAt });
-
-    await initPromise;
 
     return {
       clientId,
