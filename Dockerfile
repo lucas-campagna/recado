@@ -5,9 +5,10 @@ RUN apt install -y libgbm-dev libasound2 libatk1.0-0 libc6 libcairo2 libcups2 li
 
 WORKDIR /app
 
-COPY package.json package-lock.json ./
+COPY package.json ./
 RUN npm install
 
 COPY src/ ./src/
 
-CMD ["npm", "run", "dev"]
+ENTRYPOINT ["node", "src/cli.js"]
+CMD ["--server"]

@@ -56,7 +56,17 @@ class DeviceManager extends EventEmitter {
 
     const clientOptions = {
       puppeteer: {
-        args: ['--no-sandbox', '--disable-setuid-sandbox'],
+        args: [
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          '--disable-accelerated-2d-canvas',
+          '--no-first-run',
+          '--no-zygote',
+          '--disable-gpu',
+        ],
+        headless: true,
+        dumpio: false,
       },
     };
 
@@ -95,7 +105,15 @@ class DeviceManager extends EventEmitter {
       this.emit('authFailure', { clientId, error });
     });
 
-    await client.initialize();
+    client.on('message', (msg) => {
+      this.emit('message', { clientId, message: msg });
+    });
+
+    const initPromise = client.initialize().catch((error) => {
+      if (!error.message.includes('Execution context was destroyed')) {
+        throw error;
+      }
+    });
 
     let pairingCode = null;
     try {
@@ -108,6 +126,8 @@ class DeviceManager extends EventEmitter {
     const expiresAt = new Date(Date.now() + 60 * 1000);
 
     this.emit('pairingCode', { clientId, pairingCode, expiresAt });
+
+    await initPromise;
 
     return {
       clientId,
