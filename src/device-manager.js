@@ -6,7 +6,7 @@ const EventEmitter = require('events');
 const S3Storage = require('./storage/s3-storage');
 
 function getAuthStrategy(clientId) {
-  const localAuthPath = process.env.WS_LOCAL_AUTH;
+  const localAuthPath = process.env.LOCAL_AUTH_PATH;
 
   if (localAuthPath) {
     const fs = require('fs');
