@@ -2,15 +2,24 @@ const express = require("express");
 const crypto = require("crypto");
 const WhatsAppClient = require("./whatsapp");
 const path = require("path");
+const fs = require("fs/promise");
 
 const app = express();
 const clients = new Map();
 
 app.use(express.json());
+const getClientPath = (clientId) =>
+  path.join(process.env.WA_SESSION_PATH ?? "./sessions/", clientId);
 
-function getClient(clientId) {
+async function getClient(clientId) {
   const client = clients.get(clientId);
   if (!client) {
+    const sessionPath = getClientPath(clientId);
+    if (fs.access(sessionPath, fs.constants.F_OK)) {
+      const waClient = new WhatsAppClient({ sessionPath });
+      clients.set(clientId, waClient);
+      return waClient;
+    }
     throw new Error("Client not found");
   }
   return client;
@@ -19,10 +28,7 @@ function getClient(clientId) {
 app.post("/clients", async (req, res) => {
   try {
     const clientId = crypto.randomUUID();
-    const sessionPath = path.join(
-      process.env.WA_SESSION_PATH ?? "./sessions/",
-      clientId,
-    );
+    const sessionPath = getClientPath(clientId);
 
     const waClient = new WhatsAppClient({ sessionPath });
     clients.set(clientId, waClient);
@@ -45,9 +51,9 @@ app.post("/clients", async (req, res) => {
   }
 });
 
-app.get("/clients/:clientId/status", (req, res) => {
+app.get("/clients/:clientId/status", async (req, res) => {
   try {
-    const waClient = getClient(req.params.clientId);
+    const waClient = await getClient(req.params.clientId);
     res.json({ ready: waClient.isReady() });
   } catch (err) {
     res.status(404).json({ error: err.message });
@@ -56,7 +62,7 @@ app.get("/clients/:clientId/status", (req, res) => {
 
 app.delete("/clients/:clientId", async (req, res) => {
   try {
-    const waClient = getClient(req.params.clientId);
+    const waClient = await getClient(req.params.clientId);
     await waClient.destroy();
     clients.delete(req.params.clientId);
     res.json({ success: true });
@@ -67,7 +73,7 @@ app.delete("/clients/:clientId", async (req, res) => {
 
 app.post("/clients/:clientId/messages", async (req, res) => {
   try {
-    const waClient = getClient(req.params.clientId);
+    const waClient = await getClient(req.params.clientId);
     const { chatId, text } = req.body;
 
     if (!chatId || !text) {
@@ -83,7 +89,7 @@ app.post("/clients/:clientId/messages", async (req, res) => {
 
 app.post("/clients/:clientId/messages/media", async (req, res) => {
   try {
-    const waClient = getClient(req.params.clientId);
+    const waClient = await getClient(req.params.clientId);
     const { chatId, media, caption } = req.body;
 
     if (!chatId || !media) {
@@ -105,7 +111,7 @@ app.post("/clients/:clientId/messages/media", async (req, res) => {
 
 app.get("/clients/:clientId/chats", async (req, res) => {
   try {
-    const waClient = getClient(req.params.clientId);
+    const waClient = await getClient(req.params.clientId);
     const chats = await waClient.getChats();
     res.json(chats);
   } catch (err) {
@@ -115,7 +121,7 @@ app.get("/clients/:clientId/chats", async (req, res) => {
 
 app.get("/clients/:clientId/chats/:chatId", async (req, res) => {
   try {
-    const waClient = getClient(req.params.clientId);
+    const waClient = await getClient(req.params.clientId);
     const chat = await waClient.getChatById(req.params.chatId);
     res.json(chat);
   } catch (err) {
@@ -125,7 +131,7 @@ app.get("/clients/:clientId/chats/:chatId", async (req, res) => {
 
 app.get("/clients/:clientId/contacts", async (req, res) => {
   try {
-    const waClient = getClient(req.params.clientId);
+    const waClient = await getClient(req.params.clientId);
     const contacts = await waClient.getContacts();
     res.json(contacts);
   } catch (err) {
