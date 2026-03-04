@@ -1,5 +1,4 @@
 const { Client, LocalAuth, MessageMedia } = require("whatsapp-web.js");
-const qrcode = require("qrcode-terminal");
 
 let client = null;
 
@@ -18,8 +17,6 @@ function createClient(sessionPath = null) {
 
   client.on("qr", (qr) => {
     console.log("\n📱 Scan this QR code with WhatsApp:\n");
-    qrcode.generate(qr, { small: true });
-    console.log("\n");
   });
 
   client.on("ready", () => {
