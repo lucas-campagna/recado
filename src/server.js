@@ -1,12 +1,11 @@
-const express = require('express');
-const { WebSocketServer } = require('ws');
-const http = require('http');
-const EventEmitter = require('events');
+const { WebSocketServer } = require("ws");
+const http = require("http");
+const EventEmitter = require("events");
 
-const deviceHandlers = require('./handlers/device-handlers');
-const contractHandlers = require('./handlers/contract-handlers');
-const tokenHandlers = require('./handlers/token-handlers');
-const sendHandlers = require('./handlers/send-handlers');
+const deviceHandlers = require("./handlers/device-handlers");
+const contractHandlers = require("./handlers/contract-handlers");
+const tokenHandlers = require("./handlers/token-handlers");
+const sendHandlers = require("./handlers/send-handlers");
 
 const eventEmitter = new EventEmitter();
 deviceHandlers.setEventEmitter(eventEmitter);
@@ -21,28 +20,28 @@ const commandMap = {
   status: async (args) => {
     return await deviceHandlers.status(args.clientId);
   },
-  'contract list': async () => {
+  "contract list": async () => {
     return await contractHandlers.listContracts();
   },
-  'contract create': async (args) => {
+  "contract create": async (args) => {
     return await contractHandlers.createContract(args);
   },
-  'contract delete': async (args) => {
+  "contract delete": async (args) => {
     return await contractHandlers.deleteContract(args.contractId);
   },
-  'token create': async (args) => {
+  "token create": async (args) => {
     return await tokenHandlers.createToken(args.clientId, args.contracts);
   },
-  'token list': async (args) => {
+  "token list": async (args) => {
     return await tokenHandlers.listTokens(args.clientId);
   },
-  'token validate': async (args) => {
+  "token validate": async (args) => {
     return await tokenHandlers.validateToken(args.secret);
   },
-  'token revoke': async (args) => {
+  "token revoke": async (args) => {
     return await tokenHandlers.revokeToken(args.secret);
   },
-  'token delete': async (args) => {
+  "token delete": async (args) => {
     return await tokenHandlers.deleteToken(args.secret);
   },
   send: async (args) => {
@@ -62,21 +61,21 @@ function createApp() {
   const app = express();
   app.use(express.json());
 
-  app.get('/api/health', (req, res) => {
+  app.get("/api/health", (req, res) => {
     res.json({
-      status: 'ok',
+      status: "ok",
       uptime: process.uptime(),
-      version: require('../package.json').version,
+      version: require("../package.json").version,
     });
   });
 
-  app.post('/api/execute', async (req, res) => {
+  app.post("/api/execute", async (req, res) => {
     const { command, args } = req.body;
 
     if (!command) {
       return res.status(400).json({
         success: false,
-        error: 'Missing command',
+        error: "Missing command",
       });
     }
 
@@ -98,17 +97,17 @@ function createApp() {
 }
 
 function startWebSocketServer(server) {
-  const wss = new WebSocketServer({ server, path: '/ws' });
+  const wss = new WebSocketServer({ server, path: "/ws" });
 
-  wss.on('connection', (ws) => {
-    ws.on('error', (error) => {
-      console.error('WebSocket error:', error);
+  wss.on("connection", (ws) => {
+    ws.on("error", (error) => {
+      console.error("WebSocket error:", error);
     });
   });
 
   const sendEvent = (event, data) => {
     const message = JSON.stringify({
-      type: 'event',
+      type: "event",
       event,
       data,
     });
@@ -119,19 +118,23 @@ function startWebSocketServer(server) {
     });
   };
 
-  eventEmitter.on('qr', (data) => sendEvent('qr', data));
-  eventEmitter.on('pairingCode', (data) => sendEvent('pairingCode', data));
-  eventEmitter.on('authenticated', (data) => sendEvent('authenticated', data));
-  eventEmitter.on('deviceConnected', (data) => sendEvent('deviceConnected', data));
-  eventEmitter.on('deviceDisconnected', (data) => sendEvent('deviceDisconnected', data));
-  eventEmitter.on('authFailure', (data) => sendEvent('authFailure', data));
+  eventEmitter.on("qr", (data) => sendEvent("qr", data));
+  eventEmitter.on("pairingCode", (data) => sendEvent("pairingCode", data));
+  eventEmitter.on("authenticated", (data) => sendEvent("authenticated", data));
+  eventEmitter.on("deviceConnected", (data) =>
+    sendEvent("deviceConnected", data),
+  );
+  eventEmitter.on("deviceDisconnected", (data) =>
+    sendEvent("deviceDisconnected", data),
+  );
+  eventEmitter.on("authFailure", (data) => sendEvent("authFailure", data));
 
   return wss;
 }
 
 function startServer(options = {}) {
   const port = options.port || process.env.PORT || 3000;
-  const host = options.host || process.env.HOST || '0.0.0.0';
+  const host = options.host || process.env.HOST || "0.0.0.0";
 
   const app = createApp();
   const server = http.createServer(app);
@@ -145,7 +148,7 @@ function startServer(options = {}) {
   });
 
   const shutdown = async () => {
-    console.log('Shutting down...');
+    console.log("Shutting down...");
     server.close();
     const dm = deviceHandlers.getDeviceManager();
     for (const [clientId, client] of dm.clients) {
@@ -156,8 +159,8 @@ function startServer(options = {}) {
     process.exit(0);
   };
 
-  process.on('SIGTERM', shutdown);
-  process.on('SIGINT', shutdown);
+  process.on("SIGTERM", shutdown);
+  process.on("SIGINT", shutdown);
 
   return { app, server };
 }
