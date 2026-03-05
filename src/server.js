@@ -8,6 +8,18 @@ const app = express();
 const clients = new Map();
 
 app.use(express.json());
+
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on("finish", () => {
+    const duration = Date.now() - start;
+    console.log(
+      `📥 ${req.method} ${req.originalUrl} - ${res.statusCode} (${duration}ms)`,
+    );
+  });
+  next();
+});
+
 const getClientPath = (clientId) =>
   path.join(process.env.WA_SESSION_PATH ?? "./sessions/", clientId);
 
@@ -31,6 +43,8 @@ app.post("/clients", async (req, res) => {
     const clientId = crypto.randomUUID();
     const sessionPath = getClientPath(clientId);
 
+    console.log(`➕ Creating client ${clientId}`);
+
     const waClient = new WhatsAppClient({ sessionPath });
     clients.set(clientId, waClient);
 
@@ -41,62 +55,90 @@ app.post("/clients", async (req, res) => {
     });
 
     waClient.on("ready", () => {
-      console.log(`Client ${clientId} is ready`);
+      console.log(`✅ Client ${clientId} is ready`);
+    });
+
+    waClient.on("auth_failure", (msg) => {
+      console.error(`❌ Client ${clientId} auth failure: ${msg}`);
+    });
+
+    waClient.on("disconnected", (reason) => {
+      console.log(`🔌 Client ${clientId} disconnected: ${reason}`);
     });
 
     await waClient.initialize();
 
     res.status(201).json({ clientId, qr: qrCode });
   } catch (err) {
+    console.error(`❌ Failed to create client: ${err.message}`);
     res.status(500).json({ error: err.message });
   }
 });
 
 app.get("/clients/:clientId/status", async (req, res) => {
+  const { clientId } = req.params;
   try {
-    const waClient = await getClient(req.params.clientId);
-    res.json({ ready: waClient.isReady() });
+    console.log(`🔍 Checking status for client ${clientId}`);
+    const waClient = await getClient(clientId);
+    const ready = waClient.isReady();
+    console.log(`📊 Client ${clientId} status: ready=${ready}`);
+    res.json({ ready });
   } catch (err) {
+    console.error(
+      `❌ Failed to get status for client ${clientId}: ${err.message}`,
+    );
     res.status(404).json({ error: err.message });
   }
 });
 
 app.delete("/clients/:clientId", async (req, res) => {
+  const { clientId } = req.params;
   try {
-    const waClient = await getClient(req.params.clientId);
+    console.log(`🗑️ Disconnecting client ${clientId}`);
+    const waClient = await getClient(clientId);
     await waClient.destroy();
-    clients.delete(req.params.clientId);
+    clients.delete(clientId);
+    console.log(`✅ Client ${clientId} disconnected`);
     res.json({ success: true });
   } catch (err) {
+    console.error(`❌ Failed to disconnect client ${clientId}: ${err.message}`);
     res.status(404).json({ error: err.message });
   }
 });
 
 app.post("/clients/:clientId/messages", async (req, res) => {
+  const { clientId } = req.params;
   try {
-    const waClient = await getClient(req.params.clientId);
+    const waClient = await getClient(clientId);
     const { chatId, text } = req.body;
 
     if (!chatId || !text) {
       return res.status(400).json({ error: "chatId and text are required" });
     }
 
+    console.log(`💬 Sending text message to ${chatId} for client ${clientId}`);
     const message = await waClient.sendTextMessage(chatId, text);
+    console.log(`✅ Message sent: ${message.id._serialized}`);
     res.json(message);
   } catch (err) {
+    console.error(
+      `❌ Failed to send message for client ${clientId}: ${err.message}`,
+    );
     res.status(500).json({ error: err.message });
   }
 });
 
 app.post("/clients/:clientId/messages/media", async (req, res) => {
+  const { clientId } = req.params;
   try {
-    const waClient = await getClient(req.params.clientId);
+    const waClient = await getClient(clientId);
     const { chatId, media, caption } = req.body;
 
     if (!chatId || !media) {
       return res.status(400).json({ error: "chatId and media are required" });
     }
 
+    console.log(`📎 Sending media to ${chatId} for client ${clientId}`);
     let message;
     if (media.startsWith("http")) {
       message = await waClient.sendMediaFromUrl(chatId, media, caption);
@@ -104,43 +146,68 @@ app.post("/clients/:clientId/messages/media", async (req, res) => {
       message = await waClient.sendMediaMessage(chatId, media, caption);
     }
 
+    console.log(`✅ Media sent: ${message.id._serialized}`);
     res.json(message);
   } catch (err) {
+    console.error(
+      `❌ Failed to send media for client ${clientId}: ${err.message}`,
+    );
     res.status(500).json({ error: err.message });
   }
 });
 
 app.get("/clients/:clientId/chats", async (req, res) => {
+  const { clientId } = req.params;
   try {
-    const waClient = await getClient(req.params.clientId);
+    console.log(`💬 Fetching chats for client ${clientId}`);
+    const waClient = await getClient(clientId);
     const chats = await waClient.getChats();
+    console.log(`✅ Retrieved ${chats.length} chats for client ${clientId}`);
     res.json(chats);
   } catch (err) {
+    console.error(
+      `❌ Failed to fetch chats for client ${clientId}: ${err.message}`,
+    );
     res.status(500).json({ error: err.message });
   }
 });
 
 app.get("/clients/:clientId/chats/:chatId", async (req, res) => {
+  const { clientId, chatId } = req.params;
   try {
-    const waClient = await getClient(req.params.clientId);
-    const chat = await waClient.getChatById(req.params.chatId);
+    console.log(`💬 Fetching chat ${chatId} for client ${clientId}`);
+    const waClient = await getClient(clientId);
+    const chat = await waClient.getChatById(chatId);
+    console.log(`✅ Retrieved chat ${chatId} for client ${clientId}`);
     res.json(chat);
   } catch (err) {
+    console.error(
+      `❌ Failed to fetch chat ${chatId} for client ${clientId}: ${err.message}`,
+    );
     res.status(500).json({ error: err.message });
   }
 });
 
 app.get("/clients/:clientId/contacts", async (req, res) => {
+  const { clientId } = req.params;
   try {
-    const waClient = await getClient(req.params.clientId);
+    console.log(`👥 Fetching contacts for client ${clientId}`);
+    const waClient = await getClient(clientId);
     const contacts = await waClient.getContacts();
+    console.log(
+      `✅ Retrieved ${contacts.length} contacts for client ${clientId}`,
+    );
     res.json(contacts);
   } catch (err) {
+    console.error(
+      `❌ Failed to fetch contacts for client ${clientId}: ${err.message}`,
+    );
     res.status(500).json({ error: err.message });
   }
 });
 
 app.use((err, req, res, next) => {
+  console.error(`❌ Server error: ${err.message}`);
   res.status(500).json({ error: err.message });
 });
 
