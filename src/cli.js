@@ -153,4 +153,24 @@ program
     clearConfig();
   });
 
+program
+  .command("ping-pong")
+  .description("Toggle ping-pong mode (replies with pong to !ping)")
+  .option("-t, --toggle", "Toggle the ping-pong mode")
+  .action(async (opts) => {
+    const clientId = getClientId(opts);
+    if (!clientId) {
+      console.error(
+        'No clientId found. Run "recado init" first or use -c option.',
+      );
+      process.exit(1);
+    }
+    const current = await request("GET", `/clients/${clientId}/ping-pong`);
+    console.log(`Ping-pong currently: ${current.enabled ? "ON" : "OFF"}`);
+    if (opts.toggle) {
+      const result = await request("POST", `/clients/${clientId}/ping-pong`);
+      console.log(`Ping-pong now: ${result.enabled ? "ON" : "OFF"}`);
+    }
+  });
+
 program.parse();

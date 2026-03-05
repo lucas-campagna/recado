@@ -6,6 +6,7 @@ const { promises: fs } = require("fs");
 
 const app = express();
 const clients = new Map();
+const pingPongClients = new Map();
 
 app.use(express.json());
 
@@ -201,6 +202,59 @@ app.get("/clients/:clientId/contacts", async (req, res) => {
   } catch (err) {
     console.error(
       `❌ Failed to fetch contacts for client ${clientId}: ${err.message}`,
+    );
+    res.status(500).json({ error: err.message });
+  }
+});
+
+const pingPongHandler = async (message) => {
+  if (message.body === "!ping") {
+    console.log(`🏓 Ping received from ${message.from}, replying with pong`);
+    await message.reply("pong");
+  }
+};
+
+app.get("/clients/:clientId/ping-pong", async (req, res) => {
+  const { clientId } = req.params;
+  try {
+    await getClient(clientId);
+    const state = pingPongClients.get(clientId) || { enabled: false };
+    console.log(`🏓 Ping-pong state for client ${clientId}: ${state.enabled}`);
+    res.json({ enabled: state.enabled });
+  } catch (err) {
+    console.error(
+      `❌ Failed to get ping-pong state for client ${clientId}: ${err.message}`,
+    );
+    res.status(404).json({ error: err.message });
+  }
+});
+
+app.post("/clients/:clientId/ping-pong", async (req, res) => {
+  const { clientId } = req.params;
+  try {
+    const waClient = await getClient(clientId);
+    const currentState = pingPongClients.get(clientId) || {
+      enabled: false,
+      handler: null,
+    };
+    const newEnabled = !currentState.enabled;
+
+    if (newEnabled) {
+      currentState.handler = pingPongHandler;
+      waClient.onMessageCreate(pingPongHandler);
+      console.log(`🏓 Enabled ping-pong for client ${clientId}`);
+    } else {
+      console.log(`🏓 Disabled ping-pong for client ${clientId}`);
+    }
+
+    pingPongClients.set(clientId, {
+      enabled: newEnabled,
+      handler: currentState.handler,
+    });
+    res.json({ enabled: newEnabled });
+  } catch (err) {
+    console.error(
+      `❌ Failed to toggle ping-pong for client ${clientId}: ${err.message}`,
     );
     res.status(500).json({ error: err.message });
   }
