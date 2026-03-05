@@ -17,6 +17,7 @@ async function getClient(clientId) {
     const sessionPath = getClientPath(clientId);
     if (fs.access(sessionPath, fs.constants.F_OK)) {
       const waClient = new WhatsAppClient({ sessionPath });
+      await waClient.initialize();
       clients.set(clientId, waClient);
       return waClient;
     }
