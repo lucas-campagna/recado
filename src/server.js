@@ -2,7 +2,7 @@ const express = require("express");
 const crypto = require("crypto");
 const WhatsAppClient = require("./whatsapp");
 const path = require("path");
-const fs = require("fs/promise");
+const { promises: fs } = require("fs");
 
 const app = express();
 const clients = new Map();
