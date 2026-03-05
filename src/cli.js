@@ -27,7 +27,7 @@ function getClientId(options) {
   return options.clientId || loadConfig().clientId;
 }
 
-async function request(method, endpoint, body = null) {
+async function request(method, endpoint, body = null, isSSE = false) {
   const url = `${BASE_URL}${endpoint}`;
   const opts = {
     method,
@@ -36,6 +36,11 @@ async function request(method, endpoint, body = null) {
   if (body) opts.body = JSON.stringify(body);
 
   const res = await fetch(url, opts);
+
+  if (isSSE) {
+    return { res };
+  }
+
   const data = await res.json();
 
   if (!res.ok) {
@@ -43,6 +48,32 @@ async function request(method, endpoint, body = null) {
     process.exit(1);
   }
   return data;
+}
+
+async function* parseSSE(res) {
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() || "";
+
+    for (const line of lines) {
+      if (line.startsWith("data: ")) {
+        const data = line.slice(6);
+        try {
+          yield JSON.parse(data);
+        } catch {
+          yield { raw: data };
+        }
+      }
+    }
+  }
 }
 
 const program = new Command();
@@ -54,13 +85,38 @@ program
   .description("Create new client and save to config")
   .action(async (opts) => {
     try {
-      console.log("Initializing new client...");
-      const data = await request("POST", "/clients");
-      console.log(`Client ID: ${data.clientId}\n`);
-      console.log("Scan this QR code with your WhatsApp app:\n");
-      qrcode.generate(data.qr, { small: true });
-      console.log('\nUse "npm run recado status" to check when connected.\n');
-      saveConfig(data.clientId);
+      console.log("Initializing new client...\n");
+
+      const { res } = await request("POST", "/clients", null, true);
+
+      if (!res.ok) {
+        const data = await res.json();
+        console.error(`Error: ${data.error}`);
+        process.exit(1);
+      }
+
+      let clientId = null;
+
+      for await (const event of parseSSE(res)) {
+        if (event.clientId) {
+          clientId = event.clientId;
+          console.log(`Client ID: ${clientId}\n`);
+        }
+
+        if (event.qr) {
+          console.log("Scan this QR code with your WhatsApp app:\n");
+          qrcode.generate(event.qr, { small: true });
+          console.log('\nWaiting for scan... (scan again if expired)\n');
+        }
+
+        if (event.error) {
+          console.error(`\n❌ Error: ${event.error}`);
+          process.exit(1);
+        }
+      }
+
+      console.log("✅ Client connected and ready!\n");
+      saveConfig(clientId);
     } catch (err) {
       console.error("Failed to initialize client:", err.message);
       process.exit(1);

@@ -49,18 +49,29 @@ app.post("/clients", async (req, res) => {
     const waClient = new WhatsAppClient({ sessionPath });
     clients.set(clientId, waClient);
 
-    let qrCode = null;
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      Connection: "keep-alive",
+    });
+
+    res.write(`data: ${JSON.stringify({ clientId })}\n\n`);
 
     waClient.on("qr", (qr) => {
-      qrCode = qr;
+      console.log(`📱 QR code generated for client ${clientId}`);
+      res.write(`data: ${JSON.stringify({ qr })}\n\n`);
     });
 
     waClient.on("ready", () => {
       console.log(`✅ Client ${clientId} is ready`);
+      res.write(`data: ${JSON.stringify({ ready: true })}\n\n`);
+      res.end();
     });
 
     waClient.on("auth_failure", (msg) => {
       console.error(`❌ Client ${clientId} auth failure: ${msg}`);
+      res.write(`data: ${JSON.stringify({ error: `Auth failure: ${msg}` })}\n\n`);
+      res.end();
     });
 
     waClient.on("disconnected", (reason) => {
@@ -68,11 +79,10 @@ app.post("/clients", async (req, res) => {
     });
 
     await waClient.initialize();
-
-    res.status(201).json({ clientId, qr: qrCode });
   } catch (err) {
     console.error(`❌ Failed to create client: ${err.message}`);
-    res.status(500).json({ error: err.message });
+    res.write(`data: ${JSON.stringify({ error: err.message })}\n\n`);
+    res.end();
   }
 });
 
