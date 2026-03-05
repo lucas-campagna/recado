@@ -16,6 +16,8 @@ class WhatsAppClient extends EventEmitter {
     this.client = new Client({
       authStrategy,
       puppeteer: {
+        executablePath:
+          "/root/.cache/puppeteer/chrome/linux-146.0.7680.31/chrome-linux64/chrome",
         headless: true,
         args: ["--no-sandbox", "--disable-setuid-sandbox"],
       },
