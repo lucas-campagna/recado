@@ -217,6 +217,58 @@ app.get("/clients/:clientId/contacts", async (req, res) => {
   }
 });
 
+app.get("/clients/:clientId/contacts/search", async (req, res) => {
+  const { clientId } = req.params;
+  const { q } = req.query;
+
+  if (!q) {
+    return res.status(400).json({ error: "Query parameter 'q' is required" });
+  }
+
+  try {
+    console.log(`🔍 Searching contacts for "${q}" in client ${clientId}`);
+    const waClient = await getClient(clientId);
+
+    const isPhoneNumber = /^[+\d\s\-()]+$/.test(q);
+
+    if (isPhoneNumber) {
+      const cleanNumber = q.replace(/[\s\-\(\)]/g, "");
+      const numberId = await waClient.getNumberId(cleanNumber);
+
+      if (numberId) {
+        console.log(`✅ Found number ID: ${numberId._serialized}`);
+        res.json({ id: numberId._serialized });
+      } else {
+        console.log(`⚠️ No WhatsApp account found for: ${q}`);
+        res.json({ id: null });
+      }
+      return;
+    }
+
+    const contacts = await waClient.getContacts();
+    const query = q.toLowerCase();
+    const matches = contacts.filter((contact) => {
+      const name = contact.name?.toLowerCase() || "";
+      const pushname = contact.pushname?.toLowerCase() || "";
+      return name.includes(query) || pushname.includes(query);
+    });
+
+    console.log(`✅ Found ${matches.length} contacts matching "${q}"`);
+    res.json(
+      matches.map((c) => ({
+        id: c.id._serialized,
+        name: c.name || null,
+        pushname: c.pushname || null,
+      })),
+    );
+  } catch (err) {
+    console.error(
+      `❌ Failed to search contacts for client ${clientId}: ${err.message}`,
+    );
+    res.status(500).json({ error: err.message });
+  }
+});
+
 const pingPongHandler = async (message) => {
   if (message.body === "!ping") {
     console.log(`🏓 Ping received from ${message.from}, replying with pong`);

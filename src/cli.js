@@ -175,9 +175,9 @@ program
   });
 
 program
-  .command("contacts")
-  .description("List all contacts")
-  .action(async (opts) => {
+  .command("contacts [query]")
+  .description("List all contacts or search by name/phone number")
+  .action(async (query, opts) => {
     const clientId = getClientId(opts);
     if (!clientId) {
       console.error(
@@ -185,6 +185,27 @@ program
       );
       process.exit(1);
     }
+
+    if (query) {
+      const data = await request(
+        "GET",
+        `/clients/${clientId}/contacts/search?q=${encodeURIComponent(query)}`,
+      );
+
+      if (data.id) {
+        console.log(data.id);
+      } else if (Array.isArray(data)) {
+        if (data.length === 0) {
+          console.log("No contacts found");
+        } else {
+          data.forEach((contact) => {
+            console.log(contact.id);
+          });
+        }
+      }
+      return;
+    }
+
     const data = await request("GET", `/clients/${clientId}/contacts`);
     data.forEach((contact) => {
       console.log(

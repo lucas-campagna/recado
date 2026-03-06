@@ -104,6 +104,13 @@ class WhatsAppClient extends EventEmitter {
     return await this.client.getContacts();
   }
 
+  async getNumberId(phoneNumber) {
+    if (!this.client) {
+      throw new Error("WhatsApp client not initialized.");
+    }
+    return await this.client.getNumberId(phoneNumber);
+  }
+
   async getChats() {
     if (!this.client) {
       throw new Error("WhatsApp client not initialized.");
