@@ -1,17 +1,20 @@
 const { EventEmitter } = require("events");
 const { Client, LocalAuth, MessageMedia } = require("whatsapp-web.js");
+const { getAuthStrategy } = require("./session");
 
 class WhatsAppClient extends EventEmitter {
   constructor(options = {}) {
     super();
     this.client = null;
+    this.clientId = options.clientId || null;
     this.sessionPath = options.sessionPath || null;
   }
 
   initialize() {
-    const authStrategy = this.sessionPath
-      ? new LocalAuth({ dataPath: this.sessionPath })
-      : new LocalAuth();
+    const authStrategy = getAuthStrategy({
+      clientId: this.clientId,
+      sessionPath: this.sessionPath,
+    })
 
     this.client = new Client({
       authStrategy,

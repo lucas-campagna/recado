@@ -34,7 +34,7 @@ async function getClient(clientId) {
       throw new Error("Client not found");
     }
 
-    const waClient = new WhatsAppClient({ sessionPath });
+    const waClient = new WhatsAppClient({ clientId, sessionPath });
     clients.set(clientId, waClient);
 
     return new Promise((resolve, reject) => {
@@ -65,7 +65,7 @@ app.post("/clients", async (req, res) => {
 
     console.log(`➕ Creating client ${clientId}`);
 
-    const waClient = new WhatsAppClient({ sessionPath });
+    const waClient = new WhatsAppClient({ clientId, sessionPath });
     clients.set(clientId, waClient);
 
     res.writeHead(200, {
