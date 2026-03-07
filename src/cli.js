@@ -106,7 +106,7 @@ program
         if (event.qr) {
           console.log("Scan this QR code with your WhatsApp app:\n");
           qrcode.generate(event.qr, { small: true });
-          console.log('\nWaiting for scan... (scan again if expired)\n');
+          console.log("\nWaiting for scan... (scan again if expired)\n");
         }
 
         if (event.error) {
@@ -135,7 +135,9 @@ program
       process.exit(1);
     }
     const data = await request("GET", `/clients/${clientId}/status`);
-    console.log(`Client ${clientId} ready: ${data.ready}`);
+    console.log(
+      `Client ${clientId} ready: \n${JSON.stringify(data.ready, null, 2)}`,
+    );
   });
 
 program
@@ -180,7 +182,9 @@ program
     });
 
     const totalPages = Math.ceil(response.total / response.pageSize);
-    console.log(`\nPage ${response.page} of ${totalPages} (${response.total} total)`);
+    console.log(
+      `\nPage ${response.page} of ${totalPages} (${response.total} total)`,
+    );
   });
 
 program
@@ -228,7 +232,9 @@ program
     });
 
     const totalPages = Math.ceil(response.total / response.pageSize);
-    console.log(`\nPage ${response.page} of ${totalPages} (${response.total} total)`);
+    console.log(
+      `\nPage ${response.page} of ${totalPages} (${response.total} total)`,
+    );
   });
 
 program
