@@ -177,6 +177,7 @@ program
 program
   .command("contacts [query]")
   .description("List all contacts or search by name/phone number")
+  .option("-p, --page <number>", "Page number", "1")
   .action(async (query, opts) => {
     const clientId = getClientId(opts);
     if (!clientId) {
@@ -206,12 +207,19 @@ program
       return;
     }
 
-    const data = await request("GET", `/clients/${clientId}/contacts`);
-    data.forEach((contact) => {
+    const response = await request(
+      "GET",
+      `/clients/${clientId}/contacts?page=${opts.page}`,
+    );
+    const contacts = response.data;
+    contacts.forEach((contact) => {
       console.log(
         `${contact.id} - ${contact.name || contact.pushname || "Unknown"}`,
       );
     });
+
+    const totalPages = Math.ceil(response.total / response.pageSize);
+    console.log(`\nPage ${response.page} of ${totalPages} (${response.total} total)`);
   });
 
 program

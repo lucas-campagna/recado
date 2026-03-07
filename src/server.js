@@ -201,6 +201,9 @@ app.get("/clients/:clientId/chats/:chatId", async (req, res) => {
 
 app.get("/clients/:clientId/contacts", async (req, res) => {
   const { clientId } = req.params;
+  const page = parseInt(req.query.page) || 1;
+  const pageSize = parseInt(req.query.pageSize) || 50;
+
   try {
     console.log(`👥 Fetching contacts for client ${clientId}`);
     const waClient = await getClient(clientId);
@@ -208,7 +211,17 @@ app.get("/clients/:clientId/contacts", async (req, res) => {
     console.log(
       `✅ Retrieved ${contacts.length} contacts for client ${clientId}`,
     );
-    res.json(contacts);
+
+    const start = (page - 1) * pageSize;
+    const end = start + pageSize;
+    const paginatedContacts = contacts.slice(start, end);
+
+    res.json({
+      data: paginatedContacts,
+      page,
+      pageSize,
+      total: contacts.length,
+    });
   } catch (err) {
     console.error(
       `❌ Failed to fetch contacts for client ${clientId}: ${err.message}`,
