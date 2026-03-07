@@ -169,12 +169,25 @@ app.post("/clients/:clientId/messages/media", async (req, res) => {
 
 app.get("/clients/:clientId/chats", async (req, res) => {
   const { clientId } = req.params;
+  const page = parseInt(req.query.page) || 1;
+  const pageSize = parseInt(req.query.pageSize) || 50;
+
   try {
     console.log(`💬 Fetching chats for client ${clientId}`);
     const waClient = await getClient(clientId);
     const chats = await waClient.getChats();
     console.log(`✅ Retrieved ${chats.length} chats for client ${clientId}`);
-    res.json(chats);
+
+    const start = (page - 1) * pageSize;
+    const end = start + pageSize;
+    const paginatedChats = chats.slice(start, end);
+
+    res.json({
+      data: paginatedChats,
+      page,
+      pageSize,
+      total: chats.length,
+    });
   } catch (err) {
     console.error(
       `❌ Failed to fetch chats for client ${clientId}: ${err.message}`,

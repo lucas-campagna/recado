@@ -160,6 +160,7 @@ program
 program
   .command("chats")
   .description("List all chats")
+  .option("-p, --page <number>", "Page number", "1")
   .action(async (opts) => {
     const clientId = getClientId(opts);
     if (!clientId) {
@@ -168,10 +169,18 @@ program
       );
       process.exit(1);
     }
-    const data = await request("GET", `/clients/${clientId}/chats`);
-    data.forEach((chat) => {
+
+    const response = await request(
+      "GET",
+      `/clients/${clientId}/chats?page=${opts.page}`,
+    );
+    const chats = response.data;
+    chats.forEach((chat) => {
       console.log(`${chat.id} - ${chat.name}`);
     });
+
+    const totalPages = Math.ceil(response.total / response.pageSize);
+    console.log(`\nPage ${response.page} of ${totalPages} (${response.total} total)`);
   });
 
 program
