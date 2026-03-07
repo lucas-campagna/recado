@@ -1,8 +1,7 @@
 const express = require("express");
 const crypto = require("crypto");
 const WhatsAppClient = require("./whatsapp");
-const path = require("path");
-const { promises: fs } = require("fs");
+const { sessionExists } = require("./session");
 
 const app = express();
 const clients = new Map();
@@ -21,20 +20,15 @@ app.use((req, res, next) => {
   next();
 });
 
-const getClientPath = (clientId) =>
-  path.join(process.env.WA_SESSION_PATH ?? "./sessions/", clientId);
-
 async function getClient(clientId) {
   const client = clients.get(clientId);
   if (!client) {
-    const sessionPath = getClientPath(clientId);
-    try {
-      await fs.access(sessionPath, fs.constants.F_OK);
-    } catch {
+    const exists = await sessionExists(clientId);
+    if (!exists) {
       throw new Error("Client not found");
     }
 
-    const waClient = new WhatsAppClient({ clientId, sessionPath });
+    const waClient = new WhatsAppClient({ clientId });
     clients.set(clientId, waClient);
 
     return new Promise((resolve, reject) => {
@@ -61,11 +55,10 @@ async function getClient(clientId) {
 app.post("/clients", async (req, res) => {
   try {
     const clientId = crypto.randomUUID();
-    const sessionPath = getClientPath(clientId);
 
     console.log(`➕ Creating client ${clientId}`);
 
-    const waClient = new WhatsAppClient({ clientId, sessionPath });
+    const waClient = new WhatsAppClient({ clientId });
     clients.set(clientId, waClient);
 
     res.writeHead(200, {
@@ -89,7 +82,9 @@ app.post("/clients", async (req, res) => {
 
     waClient.on("auth_failure", (msg) => {
       console.error(`❌ Client ${clientId} auth failure: ${msg}`);
-      res.write(`data: ${JSON.stringify({ error: `Auth failure: ${msg}` })}\n\n`);
+      res.write(
+        `data: ${JSON.stringify({ error: `Auth failure: ${msg}` })}\n\n`,
+      );
       res.end();
     });
 

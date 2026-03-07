@@ -7,14 +7,12 @@ class WhatsAppClient extends EventEmitter {
     super();
     this.client = null;
     this.clientId = options.clientId || null;
-    this.sessionPath = options.sessionPath || null;
   }
 
   initialize() {
     const authStrategy = getAuthStrategy({
       clientId: this.clientId,
-      sessionPath: this.sessionPath,
-    })
+    });
 
     this.client = new Client({
       authStrategy,
@@ -27,7 +25,7 @@ class WhatsAppClient extends EventEmitter {
     });
 
     this.client.on("qr", (qr) => {
-      console.log("\n📱 Scan this QR code with WhatsApp:\n");
+      console.log(`📱 Scan this QR code with WhatsApp: ${qr.slice(0, 9)}...`);
       this.emit("qr", qr);
     });
 
