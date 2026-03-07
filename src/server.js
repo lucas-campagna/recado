@@ -28,13 +28,32 @@ async function getClient(clientId) {
   const client = clients.get(clientId);
   if (!client) {
     const sessionPath = getClientPath(clientId);
-    if (fs.access(sessionPath, fs.constants.F_OK)) {
-      const waClient = new WhatsAppClient({ sessionPath });
-      await waClient.initialize();
-      clients.set(clientId, waClient);
-      return waClient;
+    try {
+      await fs.access(sessionPath, fs.constants.F_OK);
+    } catch {
+      throw new Error("Client not found");
     }
-    throw new Error("Client not found");
+
+    const waClient = new WhatsAppClient({ sessionPath });
+    clients.set(clientId, waClient);
+
+    return new Promise((resolve, reject) => {
+      waClient.on("ready", () => {
+        resolve(waClient);
+      });
+      waClient.on("auth_failure", (msg) => {
+        clients.delete(clientId);
+        reject(new Error("Authentication failed: " + msg));
+      });
+      waClient.initialize().catch((err) => {
+        clients.delete(clientId);
+        reject(err);
+      });
+    });
+  }
+
+  if (!client.isReady()) {
+    throw new Error("Client not ready");
   }
   return client;
 }
