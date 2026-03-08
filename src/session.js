@@ -89,7 +89,11 @@ async function sessionExists(clientId) {
     console.log(`🔍 Checking S3 for session: ${clientId}`);
     const store = getS3Store();
     const exists = await store.sessionExists({ session: clientId });
-    console.log(exists ? `✅ Session found in S3: ${clientId}` : `❌ Session not found in S3: ${clientId}`);
+    console.log(
+      exists
+        ? `✅ Session found in S3: ${clientId}`
+        : `❌ Session not found in S3: ${clientId}`,
+    );
     return exists;
   }
 
