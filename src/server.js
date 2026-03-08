@@ -3,6 +3,7 @@ const crypto = require("crypto");
 const WhatsAppClient = require("./whatsapp");
 const { sessionExists } = require("./session");
 
+require("dotenv").config();
 const app = express();
 const clients = new Map();
 const pingPongClients = new Map();
