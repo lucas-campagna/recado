@@ -24,6 +24,7 @@ function getAuthStrategy(options = {}) {
   const sessionPath = getSessionPath(clientId);
 
   if (isAwsConfigured()) {
+    console.log(`📱 Using AWS S3 RemoteAuth for client: ${clientId}`);
     const s3 = new S3Client({
       region: process.env.AWS_REGION,
       credentials: {
@@ -51,6 +52,7 @@ function getAuthStrategy(options = {}) {
   }
 
   const { LocalAuth } = require("whatsapp-web.js");
+  console.log(`📱 Using LocalAuth for client: ${clientId}`);
   return new LocalAuth({
     clientId,
     dataPath: sessionPath,
@@ -84,15 +86,21 @@ function getSessionPath(clientId) {
 
 async function sessionExists(clientId) {
   if (isAwsConfigured()) {
+    console.log(`🔍 Checking S3 for session: ${clientId}`);
     const store = getS3Store();
-    return await store.sessionExists({ session: clientId });
+    const exists = await store.sessionExists({ session: clientId });
+    console.log(exists ? `✅ Session found in S3: ${clientId}` : `❌ Session not found in S3: ${clientId}`);
+    return exists;
   }
 
   const sessionPath = getSessionPath(clientId);
+  console.log(`🔍 Checking local filesystem for session: ${clientId}`);
   try {
     await fs.access(sessionPath, fs.constants.F_OK);
+    console.log(`✅ Session found locally: ${clientId}`);
     return true;
   } catch {
+    console.log(`❌ Session not found locally: ${clientId}`);
     return false;
   }
 }
