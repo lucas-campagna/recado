@@ -47,7 +47,7 @@ function getAuthStrategy(options = {}) {
       store,
       clientId,
       dataPath: sessionPath,
-      backupSyncIntervalMs: 300000,
+      backupSyncIntervalMs: 60_000,
     });
   }
 
