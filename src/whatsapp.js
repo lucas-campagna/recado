@@ -29,6 +29,10 @@ class WhatsAppClient extends EventEmitter {
       this.emit("qr", qr);
     });
 
+    this.client.on("loading_screen", (percent, message) => {
+      console.log(`📱 Loading session: ${percent}% - ${message}`);
+    });
+
     this.client.on("remote_session_saved", () => {
       console.log("✅ Remote session saved!");
       this.emit("remote_session_saved");
