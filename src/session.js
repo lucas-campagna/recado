@@ -25,23 +25,7 @@ function getAuthStrategy(options = {}) {
 
   if (isAwsConfigured()) {
     console.log(`📱 Using AWS S3 RemoteAuth for client: ${clientId}`);
-    const s3 = new S3Client({
-      region: process.env.AWS_REGION,
-      credentials: {
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-      },
-    });
-
-    const store = new AwsS3Store({
-      bucketName: process.env.BUCKET_NAME,
-      remoteDataPath: "whatsapp-sessions/",
-      s3Client: s3,
-      putObjectCommand: PutObjectCommand,
-      headObjectCommand: HeadObjectCommand,
-      getObjectCommand: GetObjectCommand,
-      deleteObjectCommand: DeleteObjectCommand,
-    });
+    const store = getS3Store();
 
     return new RemoteAuth({
       store,
