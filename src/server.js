@@ -2,7 +2,6 @@ require("dotenv").config();
 const express = require("express");
 const crypto = require("crypto");
 const WhatsAppClient = require("./whatsapp");
-const { sessionExists } = require("./session");
 
 const app = express();
 const clients = new Map();
@@ -24,11 +23,6 @@ app.use((req, res, next) => {
 async function getClient(clientId) {
   const client = clients.get(clientId);
   if (!client) {
-    const exists = await sessionExists(clientId);
-    if (!exists) {
-      throw new Error("Client not found");
-    }
-
     const waClient = new WhatsAppClient({ clientId });
     clients.set(clientId, waClient);
 
