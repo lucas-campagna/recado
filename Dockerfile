@@ -12,5 +12,5 @@ RUN npx puppeteer browsers install chrome
 
 COPY src/ ./src/
 
-ENTRYPOINT ["node", "src/cli.js"]
-CMD ["--server"]
+# ENTRYPOINT ["node", "src/cli.js"]
+# CMD ["--server"]
