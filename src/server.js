@@ -23,22 +23,30 @@ app.use((req, res, next) => {
 async function getClient(clientId) {
   const client = clients.get(clientId);
   if (!client) {
+    // Check whether a session exists (local first, then S3)
+    const { sessionExists } = require('./session')
+    const sess = await sessionExists(clientId)
+
+    if (!sess.exists) {
+      throw new Error(
+        `No session found for ${clientId}. Run 'recado init -c ${clientId}' to authenticate`,
+      )
+    }
+
     const waClient = new WhatsAppClient({ clientId });
     clients.set(clientId, waClient);
 
     return new Promise((resolve, reject) => {
-      waClient.on("ready", () => {
-        resolve(waClient);
-      });
-      waClient.on("auth_failure", (msg) => {
-        clients.delete(clientId);
-        reject(new Error("Authentication failed: " + msg));
-      });
+      waClient.on('ready', () => resolve(waClient));
+      waClient.on('auth_failure', (msg) => {
+        clients.delete(clientId)
+        reject(new Error('Authentication failed: ' + msg))
+      })
       waClient.initialize().catch((err) => {
-        clients.delete(clientId);
-        reject(err);
-      });
-    });
+        clients.delete(clientId)
+        reject(err)
+      })
+    })
   }
 
   if (!client.isReady()) {

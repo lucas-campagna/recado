@@ -1,14 +1,15 @@
-const { RemoteAuth } = require("whatsapp-web.js");
-const { AwsS3Store } = require("wwebjs-aws-s3");
+const { RemoteAuth } = require('whatsapp-web.js')
+const { AwsS3Store } = require('wwebjs-aws-s3')
 const {
   S3Client,
   PutObjectCommand,
   HeadObjectCommand,
   GetObjectCommand,
   DeleteObjectCommand,
-} = require("@aws-sdk/client-s3");
-const { promises: fs } = require("fs");
-const path = require("path");
+} = require('@aws-sdk/client-s3')
+const fs = require('fs')
+const { promises: fsp } = fs
+const path = require('path')
 
 function isAwsConfigured() {
   return !!(
@@ -20,27 +21,38 @@ function isAwsConfigured() {
 }
 
 function getAuthStrategy(options = {}) {
-  const { clientId } = options;
-  const sessionPath = getSessionPath(clientId);
+  const { clientId } = options
+  const sessionPath = getSessionPath(clientId)
+
+  // Prefer a local session when present (fast, sync check)
+  if (localSessionExistsSync(clientId)) {
+    const { LocalAuth } = require('whatsapp-web.js')
+    console.log(`📱 Using LocalAuth for client: ${clientId} (local session present)`)
+    return new LocalAuth({
+      clientId,
+      dataPath: sessionPath,
+    })
+  }
 
   if (isAwsConfigured()) {
-    console.log(`📱 Using AWS S3 RemoteAuth for client: ${clientId}`);
-    const store = getS3Store();
+    console.log(`📱 Using AWS S3 RemoteAuth for client: ${clientId}`)
+    const store = getS3Store()
 
     return new RemoteAuth({
       store,
       clientId,
       dataPath: sessionPath,
       backupSyncIntervalMs: 60_000,
-    });
+    })
   }
 
-  const { LocalAuth } = require("whatsapp-web.js");
-  console.log(`📱 Using LocalAuth for client: ${clientId}`);
+  // Fallback to LocalAuth (no AWS configured and no local session)
+  const { LocalAuth } = require('whatsapp-web.js')
+  console.log(`📱 Using LocalAuth for client: ${clientId}`)
   return new LocalAuth({
     clientId,
     dataPath: sessionPath,
-  });
+  })
 }
 
 function getS3Store() {
@@ -64,33 +76,52 @@ function getS3Store() {
 }
 
 function getSessionPath(clientId) {
-  const basePath = process.env.WA_SESSION_PATH || "/";
-  return path.join(basePath, "sessions", clientId);
+  const basePath = process.env.WA_SESSION_PATH || '/'
+  return path.join(basePath, 'sessions', clientId)
+}
+
+function getSessionName(clientId) {
+  return clientId ? `RemoteAuth-${clientId}` : 'RemoteAuth'
+}
+
+function localSessionExistsSync(clientId) {
+  try {
+    const sessionDir = path.join(getSessionPath(clientId), getSessionName(clientId))
+    fs.accessSync(sessionDir, fs.constants.R_OK)
+    return true
+  } catch {
+    return false
+  }
 }
 
 async function sessionExists(clientId) {
-  if (isAwsConfigured()) {
-    console.log(`🔍 Checking S3 for session: ${clientId}`);
-    const store = getS3Store();
-    const exists = await store.sessionExists({ session: clientId });
-    console.log(
-      exists
-        ? `✅ Session found in S3: ${clientId}`
-        : `❌ Session not found in S3: ${clientId}`,
-    );
-    return exists;
+  // Fast local check first (preferred)
+  if (localSessionExistsSync(clientId)) {
+    console.log(`✅ Session found locally: ${clientId}`)
+    return { exists: true, source: 'local', sessionKey: path.join(getSessionPath(clientId), getSessionName(clientId)) }
   }
 
-  const sessionPath = getSessionPath(clientId);
-  console.log(`🔍 Checking local filesystem for session: ${clientId}`);
-  try {
-    await fs.access(sessionPath, fs.constants.F_OK);
-    console.log(`✅ Session found locally: ${clientId}`);
-    return true;
-  } catch {
-    console.log(`❌ Session not found locally: ${clientId}`);
-    return false;
+  // If AWS is configured, check remote store
+  if (isAwsConfigured()) {
+    console.log(`🔍 Checking S3 for session: ${clientId}`)
+    const store = getS3Store()
+    const sessionKey = path.join(getSessionPath(clientId), getSessionName(clientId))
+    try {
+      const exists = await store.sessionExists({ session: sessionKey })
+      console.log(
+        exists
+          ? `✅ Session found in S3: ${clientId}`
+          : `❌ Session not found in S3: ${clientId}`,
+      )
+      return { exists: !!exists, source: exists ? 's3' : null, sessionKey }
+    } catch (err) {
+      console.error('❌ Error checking S3 for session:', err.message)
+      return { exists: false, source: null, sessionKey }
+    }
   }
+
+  console.log(`❌ Session not found locally and no S3 configured: ${clientId}`)
+  return { exists: false, source: null, sessionKey: path.join(getSessionPath(clientId), getSessionName(clientId)) }
 }
 
 module.exports = { getAuthStrategy, isAwsConfigured, sessionExists };
