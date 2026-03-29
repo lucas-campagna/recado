@@ -24,7 +24,31 @@ function clearConfig() {
 }
 
 function getClientId(options) {
-  return options.clientId || loadConfig().clientId;
+  // options may be a plain options object, a Commander Command instance,
+  // or undefined when called from top-level. Check several fallbacks.
+  if (!options) return loadConfig().clientId || process.env.RECADO_CLIENT_ID
+
+  // If it's a plain object with clientId
+  if (typeof options === 'object') {
+    if (options.clientId) return options.clientId
+
+    // Commander passes a Command object which has a parent and opts() method
+    try {
+      if (typeof options.opts === 'function') {
+        const own = options.opts()
+        if (own && own.clientId) return own.clientId
+      }
+    } catch (e) {}
+
+    try {
+      if (options.parent && typeof options.parent.opts === 'function') {
+        const parentOpts = options.parent.opts()
+        if (parentOpts && parentOpts.clientId) return parentOpts.clientId
+      }
+    } catch (e) {}
+  }
+
+  return loadConfig().clientId || process.env.RECADO_CLIENT_ID
 }
 
 async function request(method, endpoint, body = null, isSSE = false) {
