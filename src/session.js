@@ -26,11 +26,24 @@ function getAuthStrategy(options = {}) {
 
   // Prefer a local session when present (fast, sync check)
   if (localSessionExistsSync(clientId)) {
-    const { LocalAuth } = require('whatsapp-web.js')
-    console.log(`📱 Using LocalAuth for client: ${clientId} (local session present)`)
-    return new LocalAuth({
+    // Use RemoteAuth when a RemoteAuth-<clientId> folder exists locally so the
+    // exact userDataDir is preserved. If AWS is not configured, provide a
+    // no-op store to satisfy the RemoteAuth constructor; RemoteAuth will
+    // prefer the local userDataDir and won't call the store.extract in that
+    // case.
+    const store = isAwsConfigured() ? getS3Store() : {
+      sessionExists: async () => false,
+      extract: async () => false,
+      save: async () => false,
+      delete: async () => false,
+    }
+
+    console.log(`📱 Using RemoteAuth for client: ${clientId} (local session present)`)
+    return new RemoteAuth({
+      store,
       clientId,
       dataPath: sessionPath,
+      backupSyncIntervalMs: 60_000,
     })
   }
 
