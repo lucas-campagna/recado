@@ -66,4 +66,5 @@ main()
     })
     .finally(async () => {
         await shutdown()
+        process.exit(process.exitCode || 0)
     })
