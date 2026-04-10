@@ -5,16 +5,17 @@ CLI wrapper around `@recado/recado-core`.
 ## Usage
 
 ```bash
-CLIENT_ID="your-client-id" npm run cli -- ./commands.js
+CHROME_EXECUTABLE_PATH="/usr/bin/google-chrome" \
+npm run cli -- ./commands.js
 ```
+
+If `CLIENT_ID` is missing, Recado starts the QR auth flow automatically and prints
+the assigned id.
 
 `commands.js` must export an array at root:
 
 ```js
 module.exports = [
-    {
-        type: 'init',
-    },
     {
         type: 'status',
     },
@@ -27,5 +28,3 @@ module.exports = [
     },
 ]
 ```
-
-`init` will display QR code in terminal and block until ready/failure.

@@ -16,10 +16,7 @@ function getCommandFilePath() {
 }
 
 async function main() {
-    const clientId = process.env.CLIENT_ID
-    if (!clientId) {
-        throw new Error('Missing CLIENT_ID environment variable')
-    }
+    const clientId = process.env.CLIENT_ID || undefined
 
     const commandFilePath = getCommandFilePath()
     const loaded = require(commandFilePath)
@@ -36,6 +33,11 @@ async function main() {
                 console.log('Scan this QR code with your WhatsApp app:\n')
                 qrcode.generate(event.qr, { small: true })
                 console.log('\nWaiting for scan... (scan again if expired)\n')
+                return
+            }
+
+            if (event.type === 'client_assigned') {
+                console.log(`🆔 Assigned CLIENT_ID: ${event.clientId}`)
                 return
             }
 

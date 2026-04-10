@@ -8,6 +8,7 @@ Queue-based API for WhatsApp command execution.
 const { runCommands } = require('@recado/recado-core')
 
 const response = await runCommands({
+    // optional: if omitted, recado will run QR init flow and assign one
     clientId: 'uuid',
     commands: [
         { type: 'sendText', args: { chatId: '5511999999999@c.us', text: 'hello' } },
@@ -17,9 +18,10 @@ const response = await runCommands({
 
 ## Environment Variables
 
-- `CLIENT_IDLE_TIMEOUT_MS` (optional, default: `120000`)
 - `MAX_CLIENTS` (optional, default: `2`)
 - `CHROME_EXECUTABLE_PATH` (optional)
+- `BROWSER_PATH` (optional fallback for Chrome path)
+- `PUPPETEER_EXECUTABLE_PATH` (optional fallback for Chrome path)
 - `RECADO_RUNTIME_PATH` (optional, default: `/tmp/recado`)
 - `RECADO_SESSION_PREFIX` (optional, default: `whatsapp-sessions/`)
 

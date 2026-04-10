@@ -16,8 +16,8 @@ function parseEvent(event = {}) {
     return event
 }
 
-function hasInitCommand(commands) {
-    return Array.isArray(commands) && commands.some((command) => command?.type === 'init')
+function isClientIdMissing(clientId) {
+    return typeof clientId !== 'string' || clientId.trim() === ''
 }
 
 function writeSse(responseStream, eventName, data) {
@@ -50,6 +50,18 @@ async function runJson(payload) {
 
 exports.handler = async (event) => {
     const payload = parseEvent(event)
+    if (isClientIdMissing(payload.clientId)) {
+        return {
+            statusCode: 400,
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                error: 'CLIENT_ID is required for JSON mode. Use streamHandler for init flow.',
+            }),
+        }
+    }
+
     return await runJson(payload)
 }
 
@@ -58,8 +70,9 @@ const streamHandler =
         ? awslambda.streamifyResponse(async (event, responseStream) => {
               const payload = parseEvent(event)
               const { clientId, commands } = payload
+              const shouldInitFlow = isClientIdMissing(clientId)
 
-              if (!hasInitCommand(commands)) {
+              if (!shouldInitFlow) {
                   const json = await runJson(payload)
                   responseStream.setContentType('application/json')
                   responseStream.write(json.body)
@@ -79,7 +92,7 @@ const streamHandler =
                   })
 
                   writeSse(responseStream, 'result', result)
-                  writeSse(responseStream, 'done', { ok: true, clientId })
+                  writeSse(responseStream, 'done', { ok: true, clientId: result.clientId })
               } catch (err) {
                   writeSse(responseStream, 'error', { message: err.message, clientId })
               }

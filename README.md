@@ -28,8 +28,12 @@ module.exports = [
 Run:
 
 ```bash
-CLIENT_ID="your-client-id" npm run cli -- ./commands.js
+CHROME_EXECUTABLE_PATH="/usr/bin/google-chrome" \
+npm run cli -- ./commands.js
 ```
+
+If `CLIENT_ID` is missing, the CLI automatically starts QR auth flow and prints a
+generated client id.
 
 ## Core API
 

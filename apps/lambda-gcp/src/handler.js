@@ -11,12 +11,16 @@ function writeSse(res, eventName, data) {
     }
 }
 
+function isClientIdMissing(clientId) {
+    return typeof clientId !== 'string' || clientId.trim() === ''
+}
+
 async function handler(req, res) {
     const body = req?.body || {}
     const { clientId, commands } = body
-    const hasInit = Array.isArray(commands) && commands.some((command) => command?.type === 'init')
+    const shouldInitFlow = isClientIdMissing(clientId)
 
-    if (!hasInit) {
+    if (!shouldInitFlow) {
         try {
             const result = await runCommands({ clientId, commands })
             res.status(200).json(result)
@@ -42,7 +46,7 @@ async function handler(req, res) {
         })
 
         writeSse(res, 'result', result)
-        writeSse(res, 'done', { ok: true, clientId })
+        writeSse(res, 'done', { ok: true, clientId: result.clientId })
     } catch (err) {
         writeSse(res, 'error', { message: err.message, clientId })
     }
