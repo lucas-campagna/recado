@@ -1,0 +1,16 @@
+{
+    "name": "@recado/recado-core",
+    "version": "1.0.0",
+    "description": "Core library for queued WhatsApp command execution",
+    "main": "src/index.js",
+    "type": "commonjs",
+    "scripts": {
+        "test": "node -e \"console.log('No tests configured for @recado/recado-core')\""
+    },
+    "dependencies": {
+        "@aws-sdk/client-s3": "^3.993.0",
+        "@google-cloud/storage": "^7.16.0",
+        "dotenv": "^16.4.0",
+        "whatsapp-web.js": "github:lucas-campagna/whatsapp-web.js#fix/remoteauth-session-key"
+    }
+}

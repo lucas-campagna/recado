@@ -1,0 +1,16 @@
+{
+    "name": "@recado/cli",
+    "version": "1.0.0",
+    "description": "CLI for recado-core",
+    "main": "src/cli.js",
+    "type": "commonjs",
+    "scripts": {
+        "start": "node src/cli.js",
+        "test": "node -e \"console.log('No tests configured for @recado/cli')\""
+    },
+    "dependencies": {
+        "@recado/recado-core": "1.0.0",
+        "dotenv": "^16.4.0",
+        "qrcode-terminal": "^0.12.0"
+    }
+}

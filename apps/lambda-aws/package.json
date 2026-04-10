@@ -1,0 +1,15 @@
+{
+    "name": "@recado/lambda-aws",
+    "version": "1.0.0",
+    "description": "AWS Lambda wrapper for recado-core",
+    "main": "src/handler.js",
+    "type": "commonjs",
+    "scripts": {
+        "start": "node -e \"console.log('Invoke AWS Lambda handler via runtime')\"",
+        "test": "node -e \"console.log('No tests configured for @recado/lambda-aws')\""
+    },
+    "dependencies": {
+        "@recado/recado-core": "1.0.0",
+        "dotenv": "^16.4.0"
+    }
+}

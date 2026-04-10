@@ -1,34 +1,17 @@
 {
-  "name": "recado",
-  "version": "1.0.0",
-  "description": "",
-  "main": "src/index.js",
-  "scripts": {
-    "start": "node src/server.js",
-    "recado": "node src/cli.js",
-    "test": "jest"
-  },
-  "jest": {
-    "testPathIgnorePatterns": [
-      "/node_modules/"
-    ]
-  },
-  "devDependencies": {
-    "jest": "^29.7.0",
-    "mock-fs": "^5.2.0"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
-    "dependencies": {
-    "@aws-sdk/client-s3": "^3.993.0",
-    "commander": "^11.1.0",
-    "dotenv": "^16.4.0",
-    "express": "^4.21.0",
-    "qrcode-terminal": "^0.12.0",
-    "whatsapp-web.js": "github:lucas-campagna/whatsapp-web.js#fix/remoteauth-session-key",
-    "ws": "^8.18.0",
-    "wwebjs-aws-s3": "github:lucas-campagna/wwebjs-aws-s3#fix/session-key"
+    "name": "recado-monorepo",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Recado monorepo",
+    "type": "commonjs",
+    "workspaces": [
+        "lib/*",
+        "apps/*"
+    ],
+    "scripts": {
+        "cli": "npm run -w @recado/cli start --",
+        "lambda:aws": "npm run -w @recado/lambda-aws start",
+        "lambda:gcp": "npm run -w @recado/lambda-gcp start",
+        "test": "npm run --workspaces test --if-present"
     }
 }

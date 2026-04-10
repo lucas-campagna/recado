@@ -1,6 +1,11 @@
 .env
 node_modules/
+**/node_modules/
 /.wwebjs_cache
 /.wwebjs_auth
 /.recado.json
 data/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.swp
