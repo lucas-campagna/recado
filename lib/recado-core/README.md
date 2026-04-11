@@ -11,7 +11,12 @@ const response = await runCommands({
     // optional: if omitted, recado will run QR init flow and assign one
     clientId: 'uuid',
     commands: [
-        { type: 'sendText', args: { chatId: '5511999999999@c.us', text: 'hello' } },
+        { type: 'findChatIds', args: { chatName: 'Test', offset: 0, limit: 100 } },
+        { type: 'checkDestination', args: { chatName: 'Test' } },
+        {
+            type: 'sendText',
+            args: { chatName: 'Test', text: 'hello', waitUntilMsgSent: true },
+        },
     ],
 })
 ```

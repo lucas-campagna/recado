@@ -20,11 +20,31 @@ module.exports = [
         type: 'status',
     },
     {
+        type: 'findChatIds',
+        args: {
+            chatName: 'Test',
+            offset: 0,
+            limit: 100,
+        },
+    },
+    {
+        type: 'checkDestination',
+        args: {
+            chatName: 'Test',
+        },
+    },
+    {
         type: 'sendText',
         args: {
-            chatId: '5511999999999@c.us',
+            chatName: 'Test',
             text: 'hello',
+            waitUntilMsgSent: true,
         },
     },
 ]
 ```
+
+`findChatIds` scans a paginated slice of chats (`offset`/`limit`) and returns
+exact-name matches.
+
+`checkDestination` validates whether a destination exists and is writable.

@@ -16,10 +16,25 @@ Create a command file, for example `commands.js`:
 ```js
 module.exports = [
     {
+        type: 'findChatIds',
+        args: {
+            chatName: 'Test',
+            offset: 0,
+            limit: 100,
+        },
+    },
+    {
+        type: 'checkDestination',
+        args: {
+            chatName: 'Test',
+        },
+    },
+    {
         type: 'sendText',
         args: {
-            chatId: '5511999999999@c.us',
+            chatName: 'Test',
             text: 'hello from recado',
+            waitUntilMsgSent: true,
         },
     },
 ]
